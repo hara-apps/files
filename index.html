@@ -298,7 +298,7 @@ const T = {
   },
 }[LANG];
 
-const VERSION = 'db878bb3e010';
+const VERSION = 'ed36aa61f1db';
 /* АДРЕСА - ПАРАМЕТРОМ ССЫЛКИ СИЛЬНЕЕ ЗАШИТОГО ПРИ ВЫКЛАДКЕ (урок `https://rtc.harma.cc` у плеера:
    подстановка идёт В МОМЕНТ ДЕПЛОЯ, и если Worker тогда не был в реестре, страница
    остаётся без адреса НАВСЕГДА; ссылку же бот собирает заново на каждый тап). */
@@ -330,7 +330,11 @@ function whyOff() {
    бы оба. Человек, выбравший формат и период, получил бы период - и решил бы, что фильтр
    формата сломан. Группы ортогональны: тап внутри группы переключает ЕЁ, а не соседей;
    повторный тап по выбранному снимает его (обратный путь есть у каждого - закон №55). */
-const F = { own: 'all', ext: '', when: '', size: '' };
+const F = { own: 'all', ext: '', when: '', size: '', dir: '' };
+/* ПАПКА - приставка имени, которую ставит бот (radar_own.FOLDER). Набор закрыт: слэш в имени человека
+   («договор 1/2») папкой не становится. Отдельного поля в снимке нет нарочно (сторож fm01). */
+const DIRS = ['Радар'];
+const dirOf = (f) => DIRS.find((d) => (f.name || '').startsWith(d + '/')) || '';
 /* СТРАНИЦА ТЕКСТА - ОДНА КОНСТАНТА, И ГРАНИЦЫ НАЗВАНЫ ЕЮ, А НЕ СЛОВОМ «КРУПНЫЕ»: последнее
    каждый читает по-своему, а «от 10 страниц» проверяемо. ~2000 символов это машинописная
    страница; в архиве у нас длина ТЕКСТА, а не вес файла (по ней же считается его потолок). */
@@ -424,6 +428,7 @@ function match(f) {
   if (F.own === 'mine' && f.own !== 'doc') return false;
   if (F.own === 'ours' && f.own !== 'ours') return false;
   if (F.ext && (f.ext || '') !== F.ext) return false;
+  if (F.dir && dirOf(f) !== F.dir) return false;
   if (F.when) {
     const days = F.when === 'wk' ? 7 : 31;
     if (!f.ts || (Date.now() / 1000 - f.ts) > days * 86400) return false;
@@ -866,6 +871,7 @@ function chips() {
   for (const f of FILES) if (f.ext && seen.indexOf(f.ext) < 0) seen.push(f.ext);
   seen.sort();
   for (const e of seen.slice(0, 6)) box.appendChild(mk('ext', e, e.toUpperCase()));
+  for (const d of DIRS) if (FILES.some((f) => dirOf(f) === d)) box.appendChild(mk('dir', d, '📁 ' + d));
   box.appendChild(mk('when', 'wk', T.wk));
   box.appendChild(mk('when', 'mo', T.mo));
   box.appendChild(mk('size', 'big', T.big));
